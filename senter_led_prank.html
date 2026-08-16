@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🔦 Flashlight LED - Ultra Bright</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            overflow: hidden;
+            background: #fff;
+            width: 100vw;
+            height: 100vh;
+        }
+        #video {
+            position: fixed;
+            top: 0; left: 0;
+            width: 1px; height: 1px;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 0;
+        }
+        #beam {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: radial-gradient(circle at 50% 50%, rgba(255,255,255,1) 0%, rgba(255,255,255,0.95) 30%, rgba(200,200,200,0.8) 60%, rgba(0,0,0,0.9) 100%);
+            z-index: 1;
+            transition: opacity 0.3s;
+        }
+        .center-content {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            padding: 20px;
+        }
+        .icon {
+            font-size: 80px;
+            margin-bottom: 20px;
+            filter: drop-shadow(0 0 20px rgba(255,255,0,0.8));
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+        h1 {
+            color: #222;
+            font-size: 28px;
+            margin: 0 0 10px;
+            text-shadow: 0 0 10px rgba(255,255,255,0.8);
+        }
+        .subtitle {
+            color: #555;
+            font-size: 14px;
+            margin: 0 0 10px;
+        }
+        .status {
+            color: #28a745;
+            font-size: 13px;
+            font-weight: bold;
+            margin: 0 0 25px;
+            background: rgba(255,255,255,0.9);
+            padding: 6px 16px;
+            border-radius: 20px;
+            display: inline-block;
+        }
+        .status.fallback {
+            color: #ff8800;
+        }
+        .btn-off {
+            background: linear-gradient(135deg, #ff4444, #cc0000);
+            color: #fff;
+            border: none;
+            padding: 16px 48px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 0 30px rgba(255,0,0,0.5);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .btn-off:hover { transform: scale(1.05); }
+        .btn-off:active { transform: scale(0.95); }
+        .hint {
+            color: #777;
+            font-size: 11px;
+            margin-top: 20px;
+            opacity: 0.8;
+        }
+        .top-badge {
+            position: fixed;
+            top: 15px; right: 15px;
+            z-index: 50;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(10px);
+            padding: 8px 16px;
+            border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        .top-badge span:first-child {
+            color: #ffd700;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .top-badge span:last-child {
+            color: #aaa;
+            font-size: 12px;
+            margin-left: 8px;
+        }
+
+        /* Modal Premium */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .modal-box {
+            background: #1a1a2e;
+            border: 2px solid #ffd700;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 0 50px rgba(255,215,0,0.3);
+            animation: slideUp 0.4s ease;
+        }
+        .modal-icon { font-size: 50px; margin-bottom: 15px; }
+        .modal-title {
+            color: #ffd700;
+            margin: 0 0 10px;
+            font-size: 24px;
+        }
+        .modal-desc {
+            color: #aaa;
+            font-size: 14px;
+            margin: 0 0 20px;
+        }
+        .price-box {
+            background: #0f0f1a;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        .price-box .price {
+            color: #ffd700;
+            font-size: 18px;
+            font-weight: bold;
+            margin: 0 0 5px;
+        }
+        .price-box .note {
+            color: #666;
+            font-size: 12px;
+            margin: 0;
+        }
+        .qris-box {
+            background: #fff;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        .qris-box p:first-child {
+            color: #333;
+            font-size: 12px;
+            font-weight: bold;
+            margin: 0 0 10px;
+        }
+        .qris-box .qris-img {
+            width: 180px; height: 180px;
+            margin: 0 auto;
+            background: #fff;
+            border: 2px solid #ddd;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .qris-box .qris-label {
+            color: #888;
+            font-size: 10px;
+            margin: 8px 0 0;
+        }
+        .btn-pay {
+            background: linear-gradient(135deg, #ffd700, #ffaa00);
+            color: #000;
+            border: none;
+            padding: 14px 40px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            width: 100%;
+            margin-bottom: 10px;
+            transition: transform 0.2s;
+        }
+        .btn-pay:hover { transform: scale(1.02); }
+        .btn-cancel {
+            background: transparent;
+            color: #666;
+            border: 1px solid #444;
+            padding: 10px 30px;
+            font-size: 13px;
+            border-radius: 50px;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.2s;
+        }
+        .btn-cancel:hover { border-color: #666; color: #999; }
+
+        /* Processing */
+        .processing-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: #000;
+            z-index: 200;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .spinner {
+            width: 60px; height: 60px;
+            border: 4px solid #333;
+            border-top: 4px solid #ffd700;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+        .processing-overlay p:first-of-type {
+            color: #ffd700;
+            font-size: 16px;
+        }
+        .processing-overlay p:last-of-type {
+            color: #666;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+
+        /* Prank Success */
+        .prank-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: #000;
+            z-index: 300;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            text-align: center;
+        }
+        .prank-icon {
+            font-size: 60px;
+            margin-bottom: 20px;
+            animation: bounce 0.5s ease infinite alternate;
+        }
+        .prank-overlay h2 {
+            color: #fff;
+            font-size: 24px;
+            margin: 0 0 10px;
+        }
+        .prank-overlay .prank-msg {
+            color: #aaa;
+            font-size: 16px;
+            margin: 0 0 20px;
+            max-width: 300px;
+        }
+        .prank-overlay .prank-hint {
+            color: #666;
+            font-size: 12px;
+        }
+        .btn-back {
+            background: #333;
+            color: #fff;
+            border: none;
+            padding: 12px 30px;
+            font-size: 14px;
+            border-radius: 50px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: background 0.2s;
+        }
+        .btn-back:hover { background: #444; }
+
+        @keyframes pulse {
+            0%,100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        @keyframes bounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-10px); }
+        }
+        @keyframes slideUp {
+            from { transform: translateY(30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Hidden video to keep camera stream alive -->
+    <video id="video" playsinline autoplay muted></video>
+
+    <!-- Flashlight Beam (screen white + LED) -->
+    <div id="beam"></div>
+
+    <!-- Top Badge -->
+    <div class="top-badge">
+        <span>⚡ Senter Pro LED</span>
+        <span>v9.99</span>
+    </div>
+
+    <!-- Main Content -->
+    <div class="center-content">
+        <div class="icon">🔦</div>
+        <h1>Senter Aktif</h1>
+        <p class="subtitle">Mode: LED MAXIMUM</p>
+        <p class="status" id="ledStatus">🔴 Menyalakan LED...</p>
+        <button class="btn-off" onclick="showPremium()">⛔ MATIKAN SENTER</button>
+        <p class="hint">⚠️ Tombol ini memerlukan akses Premium</p>
+    </div>
+
+    <!-- Premium Modal -->
+    <div class="modal-overlay" id="premiumModal">
+        <div class="modal-box">
+            <div class="modal-icon">👑</div>
+            <h2 class="modal-title">Premium Required</h2>
+            <p class="modal-desc">Untuk mematikan senter, Anda harus upgrade ke <strong style="color:#ffd700;">Senter Pro™</strong></p>
+
+            <div class="price-box">
+                <p class="price">Rp 50.000</p>
+                <p class="note">Sekali bayar, nyala selamanya (atau mati?)</p>
+            </div>
+
+            <div class="qris-box">
+                <p>📱 Scan QRIS</p>
+                <div class="qris-img">
+                    <svg width="160" height="160" viewBox="0 0 160 160">
+                        <rect fill="#000" x="0" y="0" width="50" height="50"/>
+                        <rect fill="#fff" x="10" y="10" width="30" height="30"/>
+                        <rect fill="#000" x="15" y="15" width="20" height="20"/>
+                        <rect fill="#000" x="110" y="0" width="50" height="50"/>
+                        <rect fill="#fff" x="120" y="10" width="30" height="30"/>
+                        <rect fill="#000" x="125" y="15" width="20" height="20"/>
+                        <rect fill="#000" x="0" y="110" width="50" height="50"/>
+                        <rect fill="#fff" x="10" y="120" width="30" height="30"/>
+                        <rect fill="#000" x="15" y="125" width="20" height="20"/>
+                        <rect fill="#000" x="60" y="0" width="10" height="10"/>
+                        <rect fill="#000" x="80" y="10" width="10" height="10"/>
+                        <rect fill="#000" x="60" y="30" width="10" height="10"/>
+                        <rect fill="#000" x="70" y="60" width="20" height="20"/>
+                        <rect fill="#000" x="100" y="70" width="10" height="10"/>
+                        <rect fill="#000" x="60" y="80" width="10" height="10"/>
+                        <rect fill="#000" x="80" y="90" width="10" height="10"/>
+                        <rect fill="#000" x="110" y="80" width="10" height="10"/>
+                        <rect fill="#000" x="130" y="90" width="10" height="10"/>
+                        <rect fill="#000" x="60" y="110" width="10" height="10"/>
+                        <rect fill="#000" x="80" y="120" width="10" height="10"/>
+                        <rect fill="#000" x="100" y="130" width="10" height="10"/>
+                        <rect fill="#000" x="120" y="120" width="10" height="10"/>
+                        <rect fill="#000" x="140" y="110" width="10" height="10"/>
+                        <rect fill="#000" x="0" y="60" width="10" height="10"/>
+                        <rect fill="#000" x="20" y="70" width="10" height="10"/>
+                        <rect fill="#000" x="30" y="90" width="10" height="10"/>
+                        <rect fill="#000" x="10" y="100" width="10" height="10"/>
+                        <rect fill="#000" x="150" y="60" width="10" height="10"/>
+                        <rect fill="#000" x="140" y="70" width="10" height="10"/>
+                        <rect fill="#000" x="130" y="130" width="10" height="10"/>
+                        <rect fill="#000" x="150" y="140" width="10" height="10"/>
+                        <rect fill="#000" x="70" y="140" width="10" height="10"/>
+                        <rect fill="#000" x="90" y="150" width="10" height="10"/>
+                    </svg>
+                </div>
+                <p class="qris-label">Powered by QRIS Indonesia</p>
+            </div>
+
+            <button class="btn-pay" onclick="fakePay()">💳 Bayar Sekarang</button>
+            <button class="btn-cancel" onclick="closeModal()">Nanti Dulu Deh</button>
+        </div>
+    </div>
+
+    <!-- Processing -->
+    <div class="processing-overlay" id="processing">
+        <div class="spinner"></div>
+        <p>Memproses pembayaran...</p>
+        <p>Jangan tutup halaman ini</p>
+    </div>
+
+    <!-- Prank Reveal -->
+    <div class="prank-overlay" id="successPrank">
+        <div class="prank-icon">😂</div>
+        <h2>Prank!</h2>
+        <p class="prank-msg">Ini cuma bercanda bro! Senter LED tetap nyala dan gak ada yang bisa mematikannya dari sini 😈</p>
+        <p class="prank-hint">Cara mati: Tutup tab browser atau matikan HP-mu 🔋</p>
+        <button class="btn-back" onclick="backToLight()">Kembali ke Senter</button>
+    </div>
+
+    <script>
+        let stream = null;
+        let track = null;
+        let ledActive = false;
+
+        async function initFlashlight() {
+            const statusEl = document.getElementById('ledStatus');
+
+            // Check if getUserMedia is supported
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                statusEl.textContent = "🟡 Mode Layar Putih (Browser tidak support kamera)";
+                statusEl.classList.add('fallback');
+                return;
+            }
+
+            try {
+                // Request rear camera
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: "environment" },
+                    audio: false
+                });
+
+                const video = document.getElementById('video');
+                video.srcObject = stream;
+                await video.play();
+
+                track = stream.getVideoTracks()[0];
+                const capabilities = track.getCapabilities();
+
+                // Check if torch is supported
+                if (capabilities.torch) {
+                    await track.applyConstraints({ advanced: [{ torch: true }] });
+                    ledActive = true;
+                    statusEl.textContent = "🟢 LED Flashlight AKTIF (Kamera Belakang)";
+                } else {
+                    statusEl.textContent = "🟡 Mode Layar Putih (LED tidak bisa dikontrol di perangkat ini)";
+                    statusEl.classList.add('fallback');
+                    // Keep stream alive anyway to hold the camera
+                }
+            } catch (err) {
+                console.error('Flashlight error:', err);
+                if (err.name === 'NotAllowedError') {
+                    statusEl.textContent = "🟡 Mode Layar Putih (Izin kamera ditolak)";
+                } else if (err.name === 'NotFoundError') {
+                    statusEl.textContent = "🟡 Mode Layar Putih (Kamera tidak ditemukan)";
+                } else {
+                    statusEl.textContent = "🟡 Mode Layar Putih (Error: " + err.name + ")";
+                }
+                statusEl.classList.add('fallback');
+            }
+        }
+
+        // Start flashlight on load
+        initFlashlight();
+
+        function showPremium() {
+            document.getElementById('premiumModal').style.display = 'flex';
+        }
+        function closeModal() {
+            document.getElementById('premiumModal').style.display = 'none';
+        }
+        function fakePay() {
+            document.getElementById('premiumModal').style.display = 'none';
+            document.getElementById('processing').style.display = 'flex';
+            setTimeout(() => {
+                document.getElementById('processing').style.display = 'none';
+                document.getElementById('successPrank').style.display = 'flex';
+            }, 3000);
+        }
+        function backToLight() {
+            document.getElementById('successPrank').style.display = 'none';
+            // LED stays ON intentionally - no track.stop() here!
+        }
+
+        // Block back button escape
+        history.pushState(null, null, location.href);
+        window.onpopstate = function() {
+            history.pushState(null, null, location.href);
+            alert('⛔ Akses ditolak! Senter tidak bisa dimatikan dari sini.');
+        };
+
+        // Prevent context menu
+        document.addEventListener('contextmenu', e => e.preventDefault());
+
+        // Keep flashlight on even if page loses focus (browser may pause stream, but we try)
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden && ledActive && track) {
+                // Some browsers turn off torch when hidden, try to re-enable when visible again
+            } else if (!document.hidden && ledActive && track) {
+                track.applyConstraints({ advanced: [{ torch: true }] }).catch(() => {});
+            }
+        });
+    </script>
+</body>
+</html>
